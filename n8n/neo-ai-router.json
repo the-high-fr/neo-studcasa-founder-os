@@ -1,0 +1,87 @@
+{
+  "name": "NEO — approved AI model routing (inactive template)",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "nodes": [
+    {
+      "name": "Authenticated request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "neo-ai-v5",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode"
+      },
+      "id": "1"
+    },
+    {
+      "name": "Validate approved model",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ],
+      "id": "2",
+      "parameters": {
+        "jsCode": "const b=$json.body; const allowed={coach:'CONFIGURE_COACH_MODEL',reasoning:'CONFIGURE_REASONING_MODEL',writing:'CONFIGURE_WRITING_MODEL',translation:'CONFIGURE_TRANSLATION_MODEL',finance:'CONFIGURE_FINANCE_MODEL',research:'CONFIGURE_RESEARCH_MODEL'}; const tasks={unblock:'coach',redteam:'reasoning',fivewhy:'reasoning',outreach:'writing',translate:'translation',economics:'finance',incorporation:'research',postmortem:'reasoning'}; if(!b||!Object.hasOwn(tasks,b.task)||tasks[b.task]!==b.role||!Object.hasOwn(allowed,b.role)||allowed[b.role].startsWith('CONFIGURE_')||b.model!==allowed[b.role]||typeof b.prompt!=='string'||b.prompt.length>4000||!['en-GB','en-US','fr','es','it'].includes(b.locale)) throw new Error('Rejected or unconfigured request'); return [{json:{model:allowed[b.role],messages:[{role:'system',content:'You are NEO, an educational founder coach. Reply in '+b.locale+'. Provide a concrete next action, explain uncertainty, never invent evidence or legal advice. Task: '+b.task},{role:'user',content:b.prompt}],max_tokens:500}}];"
+      }
+    },
+    {
+      "name": "Vercel AI Gateway",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        0
+      ],
+      "id": "3",
+      "parameters": {
+        "method": "POST",
+        "url": "https://ai-gateway.vercel.sh/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 25000
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Authenticated request": {
+      "main": [
+        [
+          {
+            "node": "Validate approved model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate approved model": {
+      "main": [
+        [
+          {
+            "node": "Vercel AI Gateway",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

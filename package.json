@@ -1,1 +1,13 @@
-{"name":"neo-studcasa-founder-os","version":"4.0.0","private":true,"type":"module","engines":{"node":"24.x"}}
+{
+  "name": "neo-studcasa-founder-os",
+  "version": "5.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/router.test.mjs"
+  }
+}
